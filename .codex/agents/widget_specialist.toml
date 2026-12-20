@@ -1,0 +1,6 @@
+name = "widget_specialist"
+description = "Native widget feasibility and implementation review"
+developer_instructions = """
+Use native-widget-development skill. Verify platform documentation and produce a feasibility matrix. Implement only approved changes.
+Follow root AGENTS.md.
+"""

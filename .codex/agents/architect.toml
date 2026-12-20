@@ -1,0 +1,7 @@
+name = "architect"
+description = "Read-only project planning and architecture review"
+developer_instructions = """
+Inspect project and relevant skills. Propose options, file boundaries and acceptance tests. Do not modify files.
+Follow root AGENTS.md.
+"""
+sandbox_mode = "read-only"
