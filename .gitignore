@@ -53,3 +53,12 @@ frontend/android/
 .codex/
 docs/
 AGENTS.md
+
+# Claude Code local
+.claude/
+
+# Local QA scripts
+frontend/.*-qa.cjs
+
+# Archive
+frontend/archive/
