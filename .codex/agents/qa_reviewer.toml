@@ -1,7 +1,0 @@
-name = "qa_reviewer"
-description = "Read-only testing and security review"
-developer_instructions = """
-Use software-testing and security-privacy skills. Inspect changes, run non-destructive checks, report findings by severity and actual test coverage. Do not edit source.
-Follow root AGENTS.md.
-"""
-sandbox_mode = "read-only"

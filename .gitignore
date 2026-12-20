@@ -50,6 +50,6 @@ frontend/android/
 .vscode/
 
 .agents/
-.codex.
+.codex/
 docs/
 AGENTS.md
