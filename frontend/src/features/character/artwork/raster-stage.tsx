@@ -13,7 +13,7 @@ import type { ColorConfiguration } from './color-config';
 import { useColorArtwork } from './use-color-artwork';
 import type { ComposedRasterLayer } from './wardrobe-catalog';
 
-export type StageBackground = 'light' | 'dark' | 'checkerboard';
+export type StageBackground = 'light' | 'dark' | 'checkerboard' | 'transparent';
 export type StageColorStatus = 'ready' | 'pending' | 'failed';
 export type StageLayer = ComposedRasterLayer & Readonly<{
   outfitAttempt?: number;
@@ -63,9 +63,9 @@ function AlignmentGuides({ size, background, assembly, hairRegistration }: {
 export function RasterStage({
   size, background, layers, assembly, showGuides, hairReady, hairAttempt, hairOverrides,
   hairRegistration, colorConfiguration, onImageError, onImageLoad, onOutfitImageLoad,
-  stageId = 'artwork-stage', poseLabel = 'standing', showColorStatus = true, onColorStatus, reportImagesOnDisplay = false, attachmentGuides,
+  stageId = 'artwork-stage', poseLabel = 'standing', showColorStatus = true, onColorStatus, reportImagesOnDisplay = false, attachmentGuides, colorCache,
 }: {
-  size: 128 | 256;
+  size: number;
   background: StageBackground;
   layers: readonly StageLayer[];
   assembly: ArtworkAssembly;
@@ -84,6 +84,7 @@ export function RasterStage({
   onColorStatus?: (status: StageColorStatus) => void;
   reportImagesOnDisplay?: boolean;
   attachmentGuides?: ReactNode;
+  colorCache?: Map<string, string>;
 }) {
   const { colors } = useTheme();
   const inspectedLayers = layers.map((layer) => {
@@ -92,7 +93,7 @@ export function RasterStage({
       (!hairReady && (isHair || layer.requiresHair)));
     return { ...layer, hidden };
   });
-  const recoloring = useColorArtwork(inspectedLayers, colorConfiguration);
+  const recoloring = useColorArtwork(inspectedLayers, colorConfiguration, colorCache);
   useLayoutEffect(() => {
     onColorStatus?.(recoloring.status ?? 'ready');
   }, [onColorStatus, recoloring.status]);
@@ -107,7 +108,7 @@ export function RasterStage({
         pointerEvents="none"
         style={{
           width: size, height: size, overflow: 'hidden',
-          backgroundColor: background === 'dark' ? '#302932' : '#f7efe2',
+          backgroundColor: background === 'transparent' ? 'transparent' : background === 'dark' ? '#302932' : '#f7efe2',
         }}>
         {background === 'checkerboard' && (
           <View style={StyleSheet.absoluteFill}>
@@ -141,6 +142,7 @@ export function RasterStage({
                 testID={`artwork-${pending ? 'pending' : 'layer'}-${loadId}`}
                 style={[imageStyle, (hidden || useColor) && { opacity: 0 }]}
                 source={asset}
+                cachePolicy={colorCache ? 'memory-disk' : undefined}
                 contentFit="contain"
                 onDisplay={reportImagesOnDisplay ? () => onImageStatus?.(true) : undefined}
                 onLoad={reportImagesOnDisplay ? undefined : () => {
@@ -160,7 +162,7 @@ export function RasterStage({
                   testID={`artwork-color-layer-${loadId}`}
                   style={[imageStyle, !useColor && { opacity: 0 }]}
                   source={{ uri }}
-                  cachePolicy="none"
+                  cachePolicy={colorCache ? 'memory' : 'none'}
                   contentFit="contain"
                   onDisplay={() => recoloring.mark(colorKey, false)}
                   onError={() => recoloring.mark(colorKey, true)}

@@ -36,6 +36,6 @@ The identity, icons, system fonts, and neutral theme are temporary. Changing a n
 
 ## Environment and starter archive
 
-The authentication screens require zero environment variables. Use `.env.local` for future local overrides and keep `.env.example` free of values that identify people or systems. Expo embeds `EXPO_PUBLIC_` values in the client bundle, so keep secrets out of those variables. [Expo environment variables](https://docs.expo.dev/guides/environment-variables/)
+Create Account on web defaults to `http://localhost:5000`. For Expo Go on a physical device, set `EXPO_PUBLIC_API_URL=http://<API-computer-LAN-IPv4>:5000` in `frontend/.env.local`, connect the device and computer to the same network, and reload the app. Set the same variable if web uses a different API address. Expo embeds `EXPO_PUBLIC_` values in the client bundle, so keep secrets out of them. See the [registration integration notes](../docs/AI-WORKSPACE.md#module-01-create-account-integration) and [Expo environment variables](https://docs.expo.dev/guides/environment-variables/).
 
 The original demo routes, components, theme, demo assets, and reset script are under [archive/expo-starter](archive/expo-starter/). Their paths match their original paths under `frontend/`. To restore a specific demo file later, copy it from the archive and review its original imports and route effects first. The active project uses the Expo Router root at `src/app` and excludes the archive from lint and type checking.

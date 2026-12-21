@@ -30,7 +30,7 @@ function getRenderedSource(cache: Map<string, string>, request: ColorLayerReques
   return uri;
 }
 
-export function useColorArtwork(layers: readonly StageLayer[], colors: ColorConfiguration) {
+export function useColorArtwork(layers: readonly StageLayer[], colors: ColorConfiguration, sharedCache?: Map<string, string>) {
   const customized = !!(colors.skin || colors.hair || colors.eyes || Object.keys(colors.garments).length);
   const plan = new Map<string, ColorLayerRequest>();
   const keys = layers.map((layer) => {
@@ -42,7 +42,7 @@ export function useColorArtwork(layers: readonly StageLayer[], colors: ColorConf
   const [batch, setBatch] = useState<Batch>(() => ({ signature, requests: [...plan.values()] }));
   if (batch.signature !== signature) setBatch({ signature, requests: [...plan.values()] });
 
-  const cache = useRef(new Map<string, string>());
+  const cache = useRef(sharedCache ?? new Map<string, string>());
   const [rendered, setRendered] = useState<RenderedBatch>();
   useEffect(() => {
     if (batch.requests.length === 0) return;

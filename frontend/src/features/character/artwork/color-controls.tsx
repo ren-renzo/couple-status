@@ -19,7 +19,7 @@ const fabric = [
   ['ink', 'Ink', '#35384E'],
 ] as const;
 
-const palettes: Record<ColorChannel, readonly (readonly [string, string, string])[]> = {
+export const palettes: Record<ColorChannel, readonly (readonly [string, string, string])[]> = {
   skin: [
     ['light', 'Light', '#F8D6BD'],
     ['light-medium', 'Light Medium', '#EDBE9C'],

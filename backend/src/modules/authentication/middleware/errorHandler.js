@@ -5,14 +5,17 @@ const notFound = (req, res, next) => {
 
 // Global error handler (needs 4 params so Express recognizes it)
 const errorHandler = (err, req, res, next) => {
-  console.error('Unhandled error:', err);
-
   // Malformed JSON body from the client
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON.' });
   }
 
-  res.status(err.status || 500).json({ message: err.message || 'Server error.' });
+  const status = err.status || 500;
+  if (status >= 500) {
+    console.error('Unhandled request error:', { code: err.code });
+    return res.status(status).json({ message: 'Server error.' });
+  }
+  res.status(status).json({ message: err.message || 'Invalid request.' });
 };
 
 module.exports = { notFound, errorHandler };

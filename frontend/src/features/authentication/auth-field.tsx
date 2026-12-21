@@ -1,11 +1,12 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { Tokens } from '@/shared/theme';
+import { CozyMeadow } from '@/shared/theme';
 
-import { AuthColors } from './auth.colors';
 import { AuthIcon } from './auth-icon';
 import type { AuthFieldName } from './auth.validation';
+
+const { colors, controls, layout, typography } = CozyMeadow;
 
 interface AuthFieldProps extends TextInputProps {
   name: AuthFieldName;
@@ -27,8 +28,8 @@ export function AuthField({ name, label, error, hint, password, ref, ...input }:
 
   return (
     <View style={styles.field}>
-      <View style={[styles.control, error && styles.invalid, (focused || toggleFocused) && styles.focused]}>
-        <AuthIcon name={leadingIcon} color={AuthColors.text} size={16} />
+      <View style={[controls.field, error && styles.invalid, (focused || toggleFocused) && controls.focusRing]}>
+        <AuthIcon name={leadingIcon} color={colors.text} size={16} />
         <TextInput
           {...input}
           ref={ref}
@@ -41,8 +42,8 @@ export function AuthField({ name, label, error, hint, password, ref, ...input }:
           autoCorrect={false}
           underlineColorAndroid="transparent"
           secureTextEntry={Boolean(password && !visible)}
-          placeholderTextColor={AuthColors.muted}
-          selectionColor={AuthColors.outline}
+          placeholderTextColor={colors.secondaryText}
+          selectionColor={colors.primary}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={styles.input}
@@ -55,7 +56,7 @@ export function AuthField({ name, label, error, hint, password, ref, ...input }:
             onBlur={() => setToggleFocused(false)}
             onPress={() => setVisible(!visible)}
             style={({ pressed }) => [styles.toggle, (pressed || toggleFocused) && styles.toggleActive]}>
-            <AuthIcon name={visible ? 'eye' : 'eyeOff'} color={AuthColors.text} size={17} />
+            <AuthIcon name={visible ? 'eye' : 'eyeOff'} color={colors.text} size={17} />
           </Pressable>
         )}
       </View>
@@ -63,7 +64,7 @@ export function AuthField({ name, label, error, hint, password, ref, ...input }:
         <Text
           nativeID={messageId}
           accessibilityLiveRegion={error ? 'polite' : undefined}
-          style={[styles.message, error && styles.error]}>
+          style={[styles.message, error ? styles.error : styles.hint]}>
           {message}
         </Text>
       )}
@@ -72,35 +73,26 @@ export function AuthField({ name, label, error, hint, password, ref, ...input }:
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 5 },
-  control: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 13,
-    borderWidth: 1,
-    borderColor: AuthColors.fieldBorder,
-    borderRadius: 24,
-    backgroundColor: AuthColors.field,
-  },
-  invalid: { borderColor: AuthColors.error, backgroundColor: AuthColors.errorSurface },
-  focused: { borderColor: AuthColors.focus, boxShadow: `0 0 0 1px ${AuthColors.focus}` },
+  field: { gap: layout.smallGap },
+  invalid: { borderColor: colors.error, backgroundColor: colors.errorSurface },
   input: {
     flex: 1,
     minWidth: 0,
-    minHeight: 42,
-    color: AuthColors.text,
-    ...Tokens.typography.body,
+    minHeight: layout.actionHeight - 2,
+    color: colors.text,
+    ...typography.body,
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
   toggle: {
-    minHeight: 44,
-    minWidth: 46,
+    minHeight: layout.actionHeight - 2,
+    minWidth: layout.actionHeight,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 24,
+    borderRadius: layout.controlRadius,
   },
-  toggleActive: { backgroundColor: AuthColors.disabled },
-  message: { color: AuthColors.secondary, fontSize: 13, lineHeight: 17, paddingHorizontal: 13 },
-  error: { color: AuthColors.error, fontWeight: '600' },
+  toggleActive: { backgroundColor: colors.disabled },
+  message: { ...typography.note, color: colors.secondaryText, paddingHorizontal: layout.fieldInset },
+  hint: { fontSize: 12, lineHeight: 16 },
+  error: { color: colors.error, fontWeight: '600' },
 });

@@ -1,7 +1,32 @@
-import { DarkTheme, DefaultTheme, Slot, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { AuthProvider, useAuth } from '@/features/authentication/session-provider';
+import { CharacterDraftProvider } from '@/features/character/customization/character-draft';
 import { useTheme } from '@/shared/theme';
+
+function AuthStack() {
+  const { session } = useAuth();
+  const signedIn = session.status === 'signed-in';
+  return (
+    <CharacterDraftProvider userId={signedIn ? session.user.id : undefined}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!signedIn} redirectTo="character-customization">
+          <Stack.Screen name="index" />
+        </Stack.Protected>
+        <Stack.Protected guard={session.status === 'signed-out'} redirectTo={signedIn ? 'character-customization' : 'index'}>
+          <Stack.Screen name="create-account" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn} redirectTo="index">
+          <Stack.Screen name="character-customization" />
+          <Stack.Screen name="session" />
+        </Stack.Protected>
+        <Stack.Screen name="dev/chibi" />
+        <Stack.Screen name="dev/chibi-artwork" />
+      </Stack>
+    </CharacterDraftProvider>
+  );
+}
 
 export default function RootLayout() {
   const { mode, colors } = useTheme();
@@ -21,7 +46,9 @@ export default function RootLayout() {
         },
       }}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      <Slot />
+      <AuthProvider>
+        <AuthStack />
+      </AuthProvider>
     </ThemeProvider>
   );
 }
