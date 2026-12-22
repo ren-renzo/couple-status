@@ -1,5 +1,6 @@
 import type { Point } from '../model';
 import type { ArtworkAssembly, RasterEntry } from './catalog';
+import { expansionArtwork } from './wardrobe-expansion-artwork';
 
 export const wardrobeSlots = ['top', 'bottom', 'outerwear', 'footwear'] as const;
 export type WardrobeSlot = typeof wardrobeSlots[number];
@@ -11,14 +12,18 @@ const wardrobeItems = {
   hoodie: { label: 'Hoodie', slot: 'top', source: 'tops/hoodie.png' },
   'casual-shirt': { label: 'Casual shirt', slot: 'top', source: 'tops/casual-shirt.png' },
   blouse: { label: 'Blouse', slot: 'top', source: 'tops/bow-blouse.png' },
+  'pajama-top': { label: 'Pajama top', slot: 'top', source: 'tops/pajama-top.png' },
+  'plain-tshirt': { label: 'Plain T-shirt', slot: 'top', source: 'tops/plain-tshirt.png' },
   pants: { label: 'Dark cuffed pants', slot: 'bottom', source: 'bottoms/dark-pants.png' },
   'cream-pants': { label: 'Cream pants', slot: 'bottom', source: 'bottoms/cream-pants.png' },
   shorts: { label: 'Shorts', slot: 'bottom', source: 'bottoms/shorts.png' },
   skirt: { label: 'Plaid skirt', slot: 'bottom', source: 'bottoms/plaid-skirt.png' },
+  'pajama-bottom': { label: 'Pajama pants', slot: 'bottom', source: 'bottoms/pajama-bottom.png' },
   'duffle-coat': { label: 'Duffle coat', slot: 'outerwear', source: 'outerwear-footwear/duffle-coat.png' },
   'trench-coat': { label: 'Trench coat', slot: 'outerwear', source: 'outerwear-footwear/trench-coat.png' },
   sneakers: { label: 'Sneakers', slot: 'footwear', source: 'outerwear-footwear/sneakers.png' },
   boots: { label: 'Ankle boots', slot: 'footwear', source: 'outerwear-footwear/ankle-boots.png' },
+  sandals: { label: 'Two-strap sandals', slot: 'footwear', source: 'outerwear-footwear/two-strap-sandals.png' },
 } as const;
 
 export type GarmentId = keyof typeof wardrobeItems;
@@ -34,12 +39,18 @@ export type ComposedRasterLayer = ReadyRasterEntry & Readonly<{ loadId: string; 
 
 type AssetRole = 'garment' | 'rightHand' | 'leftHand' | 'rearRims' | 'frontCuffs' | 'underTrousers';
 type Layers = Partial<Readonly<Record<AssetRole, number>>>;
+type SandalTrouserPass = Readonly<{ rear: number; front: number; anatomy: number; shadow: number }>;
 type Variant = Readonly<{
   layers: Layers;
   wornGarment?: number;
+  neckInsert?: number;
   placement: Readonly<{ scale: number; origin: Point }>;
   attachments: Readonly<Record<string, Point>>;
   incompatibleWith?: readonly GarmentId[];
+  sandalFit?: Readonly<{
+    exposedShadow: number;
+    trousers: Readonly<Partial<Record<GarmentId, SandalTrouserPass>>>;
+  }>;
 }>;
 
 export type WardrobeItem = Readonly<{
@@ -76,6 +87,16 @@ function shoes(garment: number, rightAnkle: Point, leftAnkle: Point, fit: {
 }): Variant {
   return { layers: { garment, ...fit }, placement: { scale: 1, origin: [0, 0] },
     attachments: { rightAnkle, leftAnkle, ground: [256, 447] } };
+}
+
+function sandals(body: Body, rightAnkle: Point, leftAnkle: Point): Variant {
+  const { rear, front, exposedShadow, trousers } = expansionArtwork[body].sandals;
+  return {
+    layers: { garment: front, rearRims: rear, frontCuffs: front },
+    placement: { scale: 1, origin: [0, 0] },
+    attachments: { rightAnkle, leftAnkle, ground: [256, 448] },
+    sandalFit: { exposedShadow, trousers },
+  };
 }
 
 const sneakerFit = shoes(
@@ -157,6 +178,24 @@ const variants: Record<GarmentId, WardrobeItem['variants']> = {
       .355, [182, 204], [198, 325], [315, 325],
     ),
   },
+  'pajama-top': {
+    male: {
+      ...sleeves(...expansionArtwork.male.pajamaTop, 1, [0, 0], [196, 312], [316, 312]),
+      neckInsert: expansionArtwork.male.pajamaNeckInsert,
+    },
+    female: {
+      ...sleeves(...expansionArtwork.female.pajamaTop, 1, [0, 0], [196, 312], [315, 312]),
+      neckInsert: expansionArtwork.female.pajamaNeckInsert,
+    },
+  },
+  'plain-tshirt': {
+    male: sleeves(...expansionArtwork.male.tshirt, 1, [0, 0], [207, 267], [304, 267]),
+    female: sleeves(...expansionArtwork.female.tshirt, 1, [0, 0], [211, 266], [300, 266]),
+  },
+  'pajama-bottom': {
+    male: lower(expansionArtwork.male.pajamaBottom, 1, [0, 0], [256, 290]),
+    female: lower(expansionArtwork.female.pajamaBottom, 1, [0, 0], [256, 288]),
+  },
   pants: {
     male: lower(require('@/assets/characters/artwork/male-standing/dark-pants.png'), .246, [209, 270], [256, 293]),
     female: lower(require('@/assets/characters/artwork/wardrobe/female-dark-pants.png'), .238, [210, 280], [256, 290]),
@@ -216,6 +255,10 @@ const variants: Record<GarmentId, WardrobeItem['variants']> = {
       underTrousers: require('@/assets/characters/artwork/wardrobe/footwear-refinement/female-boots-under-trousers.png'),
     }),
   },
+  sandals: {
+    male: sandals('male', [223.719, 419.39], [288.861, 419.39]),
+    female: sandals('female', [228.641, 414.737], [283.208, 414.737]),
+  },
 };
 
 const drawOrder = { footwear: 30, bottom: 40, top: 50, outerwear: 55 } as const;
@@ -228,11 +271,12 @@ export const wardrobeCatalog: Readonly<Record<GarmentId, WardrobeItem>> = Object
       id, label, slot, category: slot, source, variants: fitted,
       compatibleBodies: (['male', 'female'] as const).filter((body) => fitted[body] !== undefined),
       compatiblePoses: ['standing'],
-      requiredAssets: slot === 'footwear' ? ['garment', 'rearRims', 'frontCuffs', 'underTrousers']
+      requiredAssets: id === 'sandals' ? ['garment', 'rearRims', 'frontCuffs']
+        : slot === 'footwear' ? ['garment', 'rearRims', 'frontCuffs', 'underTrousers']
         : slot === 'top' || slot === 'outerwear' ? ['garment', 'rightHand', 'leftHand'] : ['garment'],
       order: drawOrder[slot],
       coversTop: slot === 'outerwear',
-      coversLegs: id === 'pants' || id === 'cream-pants',
+      coversLegs: id === 'pants' || id === 'cream-pants' || id === 'pajama-bottom',
       ankleFit: id === 'boots' ? 'boot' : id === 'sneakers' ? 'sneaker' : undefined,
     };
     return [id, item];
@@ -245,6 +289,10 @@ export const approvedOutfits: Readonly<Record<Body, OutfitSelection>> = {
 };
 
 export const outfitPresets = [
+  { id: 'matching-pajamas', label: 'Matching Pajamas', outfits: {
+    male: { top: 'pajama-top', bottom: 'pajama-bottom', outerwear: null, footwear: 'sandals' },
+    female: { top: 'pajama-top', bottom: 'pajama-bottom', outerwear: null, footwear: 'sandals' },
+  } },
   { id: 'cozy-home', label: 'Cozy Home', outfits: {
     male: { top: 'hoodie', bottom: 'shorts', outerwear: null, footwear: 'sneakers' },
     female: { top: 'cardigan', bottom: 'shorts', outerwear: null, footwear: 'boots' },

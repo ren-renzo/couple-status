@@ -9,15 +9,16 @@ function AuthStack() {
   const { session } = useAuth();
   const signedIn = session.status === 'signed-in';
   return (
-    <CharacterDraftProvider userId={signedIn ? session.user.id : undefined}>
+    <CharacterDraftProvider key={signedIn ? session.user.id : undefined} userId={signedIn ? session.user.id : undefined}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!signedIn} redirectTo="character-customization">
+        <Stack.Protected guard={!signedIn} redirectTo="partner-pairing">
           <Stack.Screen name="index" />
         </Stack.Protected>
-        <Stack.Protected guard={session.status === 'signed-out'} redirectTo={signedIn ? 'character-customization' : 'index'}>
+        <Stack.Protected guard={session.status === 'signed-out'} redirectTo={signedIn ? 'partner-pairing' : 'index'}>
           <Stack.Screen name="create-account" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn} redirectTo="index">
+          <Stack.Screen name="partner-pairing" />
           <Stack.Screen name="character-customization" />
           <Stack.Screen name="session" />
         </Stack.Protected>

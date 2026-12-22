@@ -12,7 +12,7 @@ import { palettes } from '../artwork/color-controls';
 import { ColorPicker } from '../artwork/color-picker';
 import { outfitPresets, wardrobeCatalog, type OutfitSelection, type WardrobeSlot } from '../artwork/wardrobe-catalog';
 import { inspectWardrobeItem, matchesOutfit, resolveWardrobeArtwork } from '../artwork/wardrobe-resolver';
-import { assemblies, defaultBody, defaultCharacter } from './character-config';
+import { assemblies, defaultCharacter } from './character-config';
 import { useCharacterDraft } from './character-draft';
 import { StandingCharacter } from './standing-character';
 
@@ -114,34 +114,18 @@ export function CustomizationOptions({ category }: { category: Category }) {
     if (!problem) updateCharacter((current) => ({ ...current, outfit: selection }));
   }
 
-  function reset() {
-    setIssue('');
-    switch (category) {
-      case 'Body': selectBody(defaultBody); break;
-      case 'Hair': updateCharacter((current) => ({ ...current, hairstyle: defaults.hairstyle })); break;
-      case 'Outfit': updateCharacter((current) => ({ ...current, outfit: defaults.outfit })); break;
-      case 'Accessories': updateCharacter((current) => ({ ...current, accessories: defaults.accessories })); break;
-    }
-  }
-
   function accessory(id: typeof accessories[AccessorySlot]) {
     updateCharacter((current) => ({ ...current, accessories: { ...current.accessories, [slot]: id } }));
   }
 
   return (
     <View style={styles.options}>
-      <View style={styles.sectionHeader}>
-        <Text accessibilityRole="header" style={styles.title}>{heading}</Text>
-        <Pressable style={[controls.button, controls.secondary, styles.reset]} accessibilityRole="button"
-          accessibilityLabel={`Reset ${category.toLowerCase()}`} onPress={reset}>
-          <Text style={styles.tileText}>↺ Reset</Text>
-        </Pressable>
-      </View>
+      <Text accessibilityRole="header" style={styles.title}>{heading}</Text>
       {category === 'Body' && (
         <View style={styles.row}>
           {(['male', 'female'] as const).map((id) => (
             <Choice key={id} label={assemblies[id].label} selected={body === id} onPress={() => selectBody(id)}>
-              <View style={styles.bodyArt}><StandingCharacter character={defaultCharacter(id)} size={112} /></View>
+              <StandingCharacter character={defaultCharacter(id)} size={104} />
             </Choice>
           ))}
         </View>
@@ -165,7 +149,7 @@ export function CustomizationOptions({ category }: { category: Category }) {
             }))].map(({ label, outfit: selection }) => (
               <View key={label} style={styles.wardrobeTile}>
                 <Choice label={label} selected={matchesOutfit(outfit, selection)} onPress={() => pickOutfit(selection)}>
-                  <View style={styles.bodyArt}><StandingCharacter character={{ ...defaults, outfit: selection }} size={104} /></View>
+                  <StandingCharacter character={{ ...defaults, outfit: selection }} size={98} />
                 </Choice>
               </View>
             )) : (
@@ -246,7 +230,7 @@ function MaterialColors({ channels }: { channels: readonly [ColorChannel, ...Col
 }
 
 function ColorOptions({ channel, value, onChange }: {
-  channel: ColorChannel; value: string | undefined; onChange: (value: string | undefined) => void;
+  channel: ColorChannel; value: string | undefined; onChange: (value: string) => void;
 }) {
   const [input, setInput] = useState(value ?? '');
   const [previous, setPrevious] = useState(value);
@@ -282,10 +266,6 @@ function ColorOptions({ channel, value, onChange }: {
           value={value ?? palettes[channel][0][2]} onChange={update} />
       </View>
       {invalid && <Text accessibilityLiveRegion="polite" style={styles.muted}>Enter a six-digit hex color.</Text>}
-      <Pressable style={[controls.button, controls.secondary, styles.reset]} accessibilityRole="button"
-        accessibilityLabel={`Reset ${label.toLowerCase()} color`} onPress={() => { setInput(''); onChange(undefined); }}>
-        <Text style={styles.tileText}>↺ Reset color</Text>
-      </Pressable>
     </>
   );
 }
@@ -298,25 +278,23 @@ const styles = StyleSheet.create({
   categoryText: { ...typography.note, color: colors.text, fontSize: 11, fontWeight: '600', textAlign: 'center', width: '100%' },
   activeText: { color: colors.onPrimary },
   options: { gap: 8 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { ...typography.button, color: colors.text },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   filter: { minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.fieldBorder,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, backgroundColor: colors.field },
   tile: { minWidth: 0, flex: 1, minHeight: 62, backgroundColor: colors.field, borderColor: colors.cardBorder,
-    borderWidth: 2, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 4 },
+    borderWidth: 2, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 4, paddingVertical: 8, gap: 4 },
   selectedTile: { borderColor: colors.primary },
   unavailable: { opacity: 0.6 },
   tileText: { ...typography.note, color: colors.text, textAlign: 'center', fontWeight: '600' },
   muted: { ...typography.note, color: colors.secondaryText },
   check: { position: 'absolute', top: 4, right: 4, width: 18, height: 18, lineHeight: 18, borderRadius: 9,
     overflow: 'hidden', textAlign: 'center', backgroundColor: colors.primary, color: colors.onPrimary },
-  bodyArt: { alignItems: 'center', justifyContent: 'center', height: 98 },
   hairArt: { width: '100%', height: 78, alignItems: 'center', overflow: 'hidden' },
   wardrobeTile: { width: 93 },
   accessoryArt: { width: 70, height: 46, overflow: 'hidden' },
   none: { color: colors.text, fontSize: 32, lineHeight: 46 },
-  reset: { alignSelf: 'flex-start', paddingVertical: 4 },
   material: { gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.cardBorder },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: 'transparent',

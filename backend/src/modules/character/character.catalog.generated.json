@@ -1,0 +1,105 @@
+{
+  "male": {
+    "hairstyles": [
+      "m1-soft-messy",
+      "m2-side-part",
+      "m3-textured-short"
+    ],
+    "wardrobe": {
+      "top": {
+        "sweater": [],
+        "cardigan": [],
+        "hoodie": [],
+        "casual-shirt": [],
+        "blouse": [],
+        "pajama-top": [],
+        "plain-tshirt": []
+      },
+      "bottom": {
+        "pants": [],
+        "cream-pants": [],
+        "shorts": [],
+        "skirt": [],
+        "pajama-bottom": []
+      },
+      "outerwear": {
+        "duffle-coat": [],
+        "trench-coat": []
+      },
+      "footwear": {
+        "sneakers": [],
+        "boots": [],
+        "sandals": []
+      }
+    },
+    "accessories": {
+      "eyewear": {
+        "glasses": {
+          "hairstyles": [
+            "m1-soft-messy",
+            "m2-side-part",
+            "m3-textured-short"
+          ],
+          "excludedGarments": []
+        }
+      },
+      "hair-accessory": {}
+    }
+  },
+  "female": {
+    "hairstyles": [
+      "f1-long-wavy",
+      "f2-short-bob",
+      "f3-high-ponytail"
+    ],
+    "wardrobe": {
+      "top": {
+        "sweater": [],
+        "cardigan": [],
+        "hoodie": [],
+        "casual-shirt": [],
+        "blouse": [],
+        "pajama-top": [],
+        "plain-tshirt": []
+      },
+      "bottom": {
+        "pants": [],
+        "cream-pants": [],
+        "shorts": [],
+        "skirt": [],
+        "pajama-bottom": []
+      },
+      "outerwear": {
+        "duffle-coat": [],
+        "trench-coat": []
+      },
+      "footwear": {
+        "sneakers": [],
+        "boots": [],
+        "sandals": []
+      }
+    },
+    "accessories": {
+      "eyewear": {
+        "glasses": {
+          "hairstyles": [
+            "f1-long-wavy",
+            "f2-short-bob",
+            "f3-high-ponytail"
+          ],
+          "excludedGarments": []
+        }
+      },
+      "hair-accessory": {
+        "ribbon": {
+          "hairstyles": [
+            "f1-long-wavy",
+            "f2-short-bob",
+            "f3-high-ponytail"
+          ],
+          "excludedGarments": []
+        }
+      }
+    }
+  }
+}

@@ -97,6 +97,8 @@ export function resolveWardrobeArtwork(
   const source = anatomy[assembly.id];
   const fitting = bodyVisible && !showFullBody;
   const bottomVisible = isVisible(selectedBottom);
+  const sandalFit = fitting && isVisible(selectedFootwear) ? selectedFootwear?.fit?.sandalFit : undefined;
+  const sandalTrousers = longBottom && selectedBottom?.item ? sandalFit?.trousers[selectedBottom.item.id] : undefined;
 
   const clothing: ReadyRasterEntry[] = [];
 
@@ -106,15 +108,22 @@ export function resolveWardrobeArtwork(
     if (!item || !fit || fit.layers.garment === undefined) return;
     const fittedFootwear = fitting && item.slot === 'footwear' && isVisible(entry);
     const shoePass = longBottom ? 'underTrousers' : 'frontCuffs';
-    const fittedAsset = fittedFootwear ? fit.layers[shoePass] : fit.wornGarment;
+    const fittedAsset = fittedFootwear ? sandalTrousers?.front ?? fit.layers[shoePass] : fit.wornGarment;
     clothing.push({
       id: item.id, label: item.label, slot: item.slot, order: item.order, state: 'ready',
       asset: fitting ? fittedAsset ?? fit.layers.garment : fit.layers.garment,
       sourcePath: item.source, registration: fit.placement, anchors: Object.keys(fit.attachments),
     });
-    if (fittedFootwear && !longBottom && fit.layers.rearRims !== undefined) clothing.push({
+    const rear = sandalTrousers?.rear ?? (!longBottom ? fit.layers.rearRims : undefined);
+    if (fittedFootwear && rear !== undefined) clothing.push({
       id: `${item.id}-rear-rims`, label: `${item.label} rear rims`, slot: 'footwear', order: 19, state: 'ready',
-      asset: fit.layers.rearRims, sourcePath: item.source, registration: stagePlacement,
+      asset: rear, sourcePath: item.source, registration: stagePlacement,
+      anchors: Object.keys(fit.attachments),
+    });
+    const shadow = fittedFootwear && fit.sandalFit ? sandalTrousers?.shadow ?? fit.sandalFit.exposedShadow : undefined;
+    if (shadow !== undefined) clothing.push({
+      id: `${item.id}-contact-shadow`, label: `${item.label} contact shadow`, slot: 'footwear', order: 23,
+      state: 'ready', asset: shadow, sourcePath: item.source, registration: stagePlacement,
       anchors: Object.keys(fit.attachments),
     });
   }
@@ -140,6 +149,11 @@ export function resolveWardrobeArtwork(
   const body = base.drawableLayers.find(({ id }) => id === 'body');
   if (body && bodyVisible) {
     const useRegistered = !fitting;
+    const neckInsert = fitting ? sleeveOwner?.fit?.neckInsert : undefined;
+    if (neckInsert !== undefined) clothing.push({
+      ...body, id: 'pajama-neck-insert', label: 'Pajama neck and chest fit', order: body.order + 1,
+      asset: neckInsert, registration: stagePlacement,
+    });
     clothing.push({
       ...body, asset: useRegistered ? assembly.registeredBody
         : sleeveOwner ? source.neck : source.upper,
@@ -149,7 +163,7 @@ export function resolveWardrobeArtwork(
       registration: stagePlacement,
     });
     if (fitting && (!longBottom || !footFit)) {
-      const asset = longBottom ? source.feet : footFit ? source[footFit] : source.bare;
+      const asset = sandalTrousers?.anatomy ?? (longBottom ? source.feet : footFit ? source[footFit] : source.bare);
       clothing.push({
         ...body, id: 'body-lower', label: 'Fitted legs', order: 22, asset,
         registration: stagePlacement,

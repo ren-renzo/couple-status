@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,14 +18,18 @@ const room = require('@/assets/characters/customization/customization-room.png')
 const { colors, controls, layout, typography } = CozyMeadow;
 
 export function CharacterCustomizationScreen() {
-  const { character } = useCharacterDraft();
+  const { character, loadStatus, retryLoad, saveStatus, savedSelection, saveMessage, save } = useCharacterDraft();
+  const router = useRouter();
+  const [continueAfterSave, setContinueAfterSave] = useState(false);
   const [category, setCategory] = useState<Category>('Body');
-  const [showContinueStatus, setShowContinueStatus] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewRetry, setPreviewRetry] = useState(0);
   const [measuredWidth, setMeasuredWidth] = useState<number>();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  useEffect(() => {
+    if (continueAfterSave && savedSelection) router.replace('/partner-pairing');
+  }, [continueAfterSave, savedSelection, router]);
   const frameWidth = measuredWidth ?? Math.min(width, layout.maxWidth);
   // Coordinates measured in the 852 × 1846 room illustration.
   const scale = frameWidth / 852;
@@ -33,6 +37,11 @@ export function CharacterCustomizationScreen() {
   const stage = Math.round(frameWidth * 0.82);
   const characterTop = 878 * scale - stage * groundY / stageSize;
   const panelHeight = Math.max(172, height - roomHeight - 157 - insets.bottom);
+  const ready = loadStatus === 'ready';
+  const busy = loadStatus === 'loading' || saveStatus === 'saving';
+  const disabled = busy || loadStatus === 'unauthorized';
+  const status = loadStatus === 'error' ? 'Could not load your character. Try loading again.'
+    : loadStatus === 'unauthorized' ? 'Sign in again to load your character.' : saveMessage;
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -43,7 +52,7 @@ export function CharacterCustomizationScreen() {
             <Image source={room} accessible={false} pointerEvents="none" contentFit="contain"
               style={[styles.roomArtwork, { height: 1846 * scale }]} />
             <View style={[styles.character, { top: characterTop }]}>
-              <AtomicStandingCharacter size={stage} character={character} retry={previewRetry} onFailure={setPreviewFailed} />
+              {ready && <AtomicStandingCharacter size={stage} character={character} retry={previewRetry} onFailure={setPreviewFailed} />}
             </View>
             <View style={[styles.header, { paddingTop: insets.top + Tokens.spacing.medium }]}>
               <Link href="/session" replace asChild>
@@ -61,10 +70,10 @@ export function CharacterCustomizationScreen() {
             paddingLeft: insets.left + Tokens.spacing.medium,
             paddingRight: insets.right + Tokens.spacing.medium,
           }]}>
-            <CustomizationTabs selected={category} onSelect={setCategory} />
+            {ready && <CustomizationTabs selected={category} onSelect={setCategory} />}
             <ScrollView key={category} nestedScrollEnabled keyboardShouldPersistTaps="always"
               style={{ height: panelHeight }} contentContainerStyle={styles.options}>
-              <CustomizationOptions category={category} />
+              {ready && <CustomizationOptions category={category} />}
             </ScrollView>
           </View>
         </ScrollView>
@@ -82,13 +91,15 @@ export function CharacterCustomizationScreen() {
               </Pressable>
             </View>
           )}
-          <Pressable accessibilityRole="button" onPress={() => setShowContinueStatus(true)}
-            style={({ pressed }) => [controls.button, controls.primary, pressed && styles.pressed]}>
-            <Text style={styles.continue}>Continue →</Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled, busy }} disabled={disabled}
+            onPress={loadStatus === 'error' ? retryLoad : async () => { setContinueAfterSave(await save()); }}
+            style={({ pressed }) => [controls.button, controls.primary, (pressed || disabled) && styles.pressed]}>
+            <Text style={styles.continue}>{loadStatus === 'loading' ? 'Loading character…' : loadStatus === 'error' ? 'Retry loading'
+              : saveStatus === 'saving' ? 'Saving…' : 'Continue →'}</Text>
           </Pressable>
-          {showContinueStatus && (
+          {status && (
             <Text role="status" accessibilityLiveRegion="polite" style={styles.subtitle}>
-              Your draft stays in this session. Saving and partner pairing are not available yet.
+              {status}
             </Text>
           )}
         </View>

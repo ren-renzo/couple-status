@@ -28,10 +28,11 @@ const bySlot = (slot) => Object.values(wardrobeCatalog).filter((item) => item.sl
 const garmentAnchors = {
   sweater: 185, cardigan: 112, hoodie: 200, 'casual-shirt': 201, blouse: 200,
   pants: 87, 'cream-pants': 198, shorts: 139, skirt: 132, sneakers: 166, boots: 107,
+  'pajama-top': 148, 'pajama-bottom': 148, 'plain-tshirt': 219, sandals: 105,
 };
 
 function register({ asset, slot, id }) {
-  if (use.has(asset)) return;
+  if (use.has(asset) || id.endsWith('-contact-shadow')) return;
   if (slot === 'hair-back' || slot === 'hair-front') use.set(asset, { kind: 'hair' });
   else if (['top', 'bottom', 'footwear'].includes(slot)) {
     use.set(asset, { kind: 'garment', item: id.replace(/-rear-rims$/, '') });
@@ -180,8 +181,8 @@ for (const body of ['male', 'female']) {
 }
 
 function registeredMaterial(masks, index) {
-  for (const { band, data } of masks) {
-    const weight = Math.round(data[index] * 63 / 255);
+  for (const { band, data, channelOffset = 0 } of masks) {
+    const weight = Math.round(data[index + channelOffset] * 63 / 255);
     if (weight) return band + weight;
   }
   return 0;
@@ -192,6 +193,16 @@ const rows = [];
 for (const [asset, group] of [...use].sort(([left], [right]) => left.localeCompare(right))) {
   if (group.kind === 'outerwear' && !asset.endsWith('-collar-overlap.png')) continue;
   const { data: rgba } = PNG.sync.read(fs.readFileSync(path.join(root, asset)));
+  let masks = group.masks;
+  if (asset.startsWith(`${assetRoot}wardrobe/expansion/`)) {
+    const filename = asset.replace(/\.png$/, '.mask.png');
+    const png = PNG.sync.read(fs.readFileSync(path.join(root, filename)));
+    if (png.width !== 512 || png.height !== 512) throw new Error(`Invalid standing mask dimensions: ${filename}`);
+    for (let i = 3; i < png.data.length; i += 4) {
+      if (png.data[i] && !rgba[i]) throw new Error(`Mask extends beyond its artwork: ${filename}`);
+    }
+    masks = [{ band: group.kind === 'garment' ? 0 : 64, data: png.data, channelOffset: 3 }];
+  }
   let x0 = 512, y0 = 512, x1 = 0, y1 = 0;
   for (let pixel = 0; pixel < 512 * 512; pixel++) {
     if (!rgba[pixel * 4 + 3]) continue;
@@ -206,14 +217,16 @@ for (const [asset, group] of [...use].sort(([left], [right]) => left.localeCompa
     const ix = (y * 512 + x) * 4;
     if (!rgba[ix + 3]) continue;
     input.set(rgba.subarray(ix, ix + 4), i);
-    const mask = group.masks ? registeredMaterial(group.masks, ix) : material(x, y, rgba, ix, asset, group);
+    const mask = masks ? registeredMaterial(masks, ix) : material(x, y, rgba, ix, asset, group);
     input[i + 4] = mask;
     if (mask) usage |= mask >= 128 ? 4 : mask >= 64 ? 2 : 1;
   }
   if (!usage) continue;
   const id = asset.slice(assetRoot.length);
   data[id] = [x0, y0, width, height, pack(input)];
-  rows.push(`  [require('@/${asset}'), { id: '${id}', usage: ${usage}${group.item ? `, item: '${group.item}', anchor: ${garmentAnchors[group.item]}` : ''} }],`);
+  const anchor = (group.item === 'pajama-top' || group.item === 'pajama-bottom') && id.includes('/female/')
+    ? 159 : garmentAnchors[group.item];
+  rows.push(`  [require('@/${asset}'), { id: '${id}', usage: ${usage}${group.item ? `, item: '${group.item}', anchor: ${anchor}` : ''} }],`);
 }
 
 fs.writeFileSync(path.join(feature, 'raster-color-packs.generated.json'), JSON.stringify(data, null, 0) + '\n');
